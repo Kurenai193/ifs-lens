@@ -1,0 +1,31 @@
+# Sample mkifs buildfile (QNX SDP 8.0, x86_64 generic, BIOS boot)
+# Written in the documented buildfile grammar - see "OS Image
+# Buildfiles" in the QNX Building Embedded Systems guide.
+# This is the source side of the fixture images used by IFS Lens:
+# `ifslens build` analyzes it, `ifslens xref` compares it
+# against a built image.
+
+[image=0x1400000]
+[virtual=x86_64,bios +compress] .bootstrap = {
+	startup-x86-bios -v
+	PATH=/proc/boot procnto-smp-instr
+}
+[prefix=/proc/boot]
+[data=copy]
+ldqnx-64.so.2
+libc.so.6
+[perms=0777] libc.so=libc.so.6
+devc-ser8250
+esh
+[+script] .script = {
+	display_msg "IFS Lens fixture image"
+	[+session prio=10f] PATH=/proc/boot devc-ser8250 &
+	waitfor /dev/ser1 5
+	[+session] PATH=/proc/boot LD_LIBRARY_PATH=/proc/boot esh
+}
+[prefix=/]
+dev/ser1
+[prefix=/usr/lib]
+ldqnx-64.so.2=/proc/boot/ldqnx-64.so.2
+[prefix=/etc]
+syslog.conf=${QNX_TARGET}/x86_64/etc/syslog.conf
